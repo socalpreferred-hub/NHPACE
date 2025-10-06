@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Send an Email</title>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    :root { --radius: 14px; }
+    body { font-family: system-ui, Arial, sans-serif; margin: 0; padding: 24px; background:#f7f7f9; }
+    .card { max-width: 640px; margin: 0 auto; background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: 0 6px 20px rgba(0,0,0,.07); }
+    h1 { font-size: 1.25rem; margin: 0 0 12px; }
+    .row { display: grid; gap: 8px; margin-bottom: 14px; }
+    label { font-size: .9rem; color: #333; }
+    input, textarea, button { width: 100%; font: inherit; }
+    input, textarea {
+      border: 1px solid #d6d6de; border-radius: 10px; padding: 10px 12px; background:#fff;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    .hint { font-size: .8rem; color:#666; }
+    .actions { display:flex; gap:10px; align-items:center; }
+    button {
+      border: none; border-radius: 999px; padding: 10px 16px; cursor: pointer;
+      background: #3a73ff; color: #fff; font-weight: 600;
+    }
+    button[disabled] { opacity: .6; cursor: not-allowed; }
+    .status { font-size:.9rem; }
+    .ok { color: #1b8a3a; }
+    .err { color: #b3002d; }
+  </style>
+</head>
+<body>
+  <div class="card" role="form" aria-labelledby="title">
+    <h1 id="title">Send an Email</h1>
+    <p class="hint">Enter the recipient and your message. Click Send.</p>
+
+    <div class="row">
+      <label for="to">Recipient email</label>
+      <input id="to" type="email" placeholder="name@example.com" autocomplete="email" required />
+    </div>
+
+    <div class="row">
+      <label for="subject">Subject <span class="hint">(optional)</span></label>
+      <input id="subject" type="text" placeholder="Subject" />
+    </div>
+
+    <div class="row">
+      <label for="message">Message</label>
+      <textarea id="message" placeholder="Type your message…" required></textarea>
+    </div>
+
+    <div class="actions">
+      <button id="sendBtn">Send</button>
+      <span id="status" class="status" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <script>
+    // ? 1) Initialize EmailJS
+    //    Replace with your EmailJS Public Key: https://dashboard.emailjs.com/admin/account
+    emailjs.init({ publicKey: "56KIffM4y6DY0lnPc" });
+
+    // ? 2) Your EmailJS Service ID and Template ID
+    //    Create a service (e.g., Gmail) and a template with variables: to_email, subject, message
+    const SERVICE_ID = "service_gnk6xib";
+    const TEMPLATE_ID = "template_8toaram";
+
+    const el = (id) => document.getElementById(id);
+    const sendBtn = el("sendBtn");
+    const statusEl = el("status");
+
+    function isValidEmail(v) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    }
+
+    async function handleSend() {
+      const to = el("to").value.trim();
+      const subject = el("subject").value.trim();
+      const message = el("message").value.trim();
+
+      // Basic validation
+      statusEl.textContent = "";
+      if (!to || !isValidEmail(to)) {
+        statusEl.textContent = "Please enter a valid recipient email.";
+        statusEl.className = "status err";
+        el("to").focus();
+        return;
+      }
+      if (!message) {
+        statusEl.textContent = "Message body cannot be empty.";
+        statusEl.className = "status err";
+        el("message").focus();
+        return;
+      }
+
+      // Disable UI while sending
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending…";
+      statusEl.textContent = "";
+
+      try {
+        // Map to your EmailJS template variables
+        const params = {
+          to_email: to,
+          subject: subject || "Message",
+          message: message
+        };
+
+        await emailjs.send(SERVICE_ID, TEMPLATE_ID, params);
+
+        statusEl.textContent = "Sent successfully.";
+        statusEl.className = "status ok";
+        el("message").value = "";
+        // (Optional) el("to").value = ""; el("subject").value = "";
+      } catch (err) {
+        statusEl.textContent = "Failed to send: " + (err?.text || err?.message || "Unknown error");
+        statusEl.className = "status err";
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send";
+      }
+    }
+
+    sendBtn.addEventListener("click", handleSend);
+  </script>
+</body>
+</html>
